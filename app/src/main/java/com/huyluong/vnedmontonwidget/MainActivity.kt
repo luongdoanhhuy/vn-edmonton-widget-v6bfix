@@ -121,12 +121,12 @@ class MainActivity : AppCompatActivity() {
             val edmNow = ZonedDateTime.now(ZoneId.of("America/Edmonton"))
             val diffHours = ChronoUnit.HOURS.between(vnNow.toLocalDateTime(), edmNow.toLocalDateTime())
 
-            val vnH = vnNow.hour
-            val edmH = edmNow.hour
-            val callStatus = if (vnH in 7..22 && edmH in 7..22) {
-                "✅ Hiện tại (${String.format("%02d:%02d", vnH, vnNow.minute)} VN / ${String.format("%02d:%02d", edmH, edmNow.minute)} EDM) RẤT THUẬN TIỆN để gọi điện!"
+            val vnTimeStr = String.format("%02d:%02d", vnNow.hour, vnNow.minute)
+            val edmTimeStr = String.format("%02d:%02d", edmNow.hour, edmNow.minute)
+            val callStatus = if (vnNow.hour in 7..22 && edmNow.hour in 7..22) {
+                "✅ Hiện tại ($vnTimeStr VN / $edmTimeStr EDM) RẤT THUẬN TIỆN để gọi điện!"
             } else {
-                "🌙 Hiện tại (${String.format("%02d:%02d", vnH, vnNow.minute)} VN / ${String.format("%02d:%02d", edmH, edmNow.minute)} EDM) một bên đang nghỉ ngơi."
+                "🌙 Hiện tại ($vnTimeStr VN / $edmTimeStr EDM) một bên đang nghỉ ngơi."
             }
             findViewById<TextView>(R.id.tv_call_window_status)?.text = callStatus
 
@@ -139,8 +139,8 @@ class MainActivity : AppCompatActivity() {
                 setBackgroundResource(if (vnLunar.isSpecialDay()) R.drawable.bg_lunar_special else R.drawable.bg_lunar_normal)
             }
             findViewById<TextView>(R.id.tv_vn_temp)?.text = "${vnW.temp}°"
-            findViewById<TextView>(R.id.tv_vn_weather_desc)?.text =
-                (if (vnSevere) "⚠️ Mưa dông • " else "") + "Ẩm ${vnW.humidity}% • Gió ${vnW.wind}km/h"
+            val vnPrefix = if (vnSevere) "⚠️ Mưa dông • " else ""
+            findViewById<TextView>(R.id.tv_vn_weather_desc)?.text = "${vnPrefix}Ẩm ${vnW.humidity}% • Gió ${vnW.wind}km/h"
             findViewById<LinearLayout>(R.id.panel_vn)?.setBackgroundResource(
                 DualTimeWeatherWidget.pickCardDrawable(this, vnW.code, vnNow.hour, vnSevere, glassLvl)
             )
@@ -159,25 +159,26 @@ class MainActivity : AppCompatActivity() {
                 setBackgroundResource(if (edmLunar.isSpecialDay()) R.drawable.bg_lunar_special else R.drawable.bg_lunar_normal)
             }
             findViewById<TextView>(R.id.tv_edm_temp)?.text = "${edmW.temp}°"
-            findViewById<TextView>(R.id.tv_edm_weather_desc)?.text =
-                (if (edmW.temp <= -20) "🥶 Rét đậm • " else "") + "Ẩm ${edmW.humidity}% • Gió ${edmW.wind}km/h"
+            val edmPrefix = if (edmW.temp <= -20) "🥶 Rét đậm • " else ""
+            findViewById<TextView>(R.id.tv_edm_weather_desc)?.text = "${edmPrefix}Ẩm ${edmW.humidity}% • Gió ${edmW.wind}km/h"
             findViewById<LinearLayout>(R.id.panel_edm)?.setBackgroundResource(
                 DualTimeWeatherWidget.pickCardDrawable(this, edmW.code, edmNow.hour, edmSevere, glassLvl)
             )
 
-            findViewById<TextView>(R.id.tv_fx_rates)?.text =
-                "🇨🇦 1 CAD = ${DualTimeWeatherWidget.formatVnd(fx.cadToVnd)}  •  🇺🇸 1 USD = ${DualTimeWeatherWidget.formatVnd(fx.usdToVnd)}"
+            val cadFormatted = DualTimeWeatherWidget.formatVnd(fx.cadToVnd)
+            val usdFormatted = DualTimeWeatherWidget.formatVnd(fx.usdToVnd)
+            findViewById<TextView>(R.id.tv_fx_rates)?.text = "🇨🇦 1 CAD = $cadFormatted  •  🇺🇸 1 USD = $usdFormatted"
 
-            findViewById<TextView>(R.id.tv_forecast_5days)?.text =
-                "🇻🇳 Việt Nam:
-${vnW.forecast5Days}
+            val forecastText = "🇻🇳 Việt Nam:
+" + vnW.forecast5Days + "
 
 🇨🇦 Edmonton:
-${edmW.forecast5Days}"
+" + edmW.forecast5Days
+            findViewById<TextView>(R.id.tv_forecast_5days)?.text = forecastText
 
             val statusSuffix = if (vnW.isLive && edmW.isLive) "Trực tiếp" else "Lưu tạm"
-            findViewById<TextView>(R.id.tv_sync_status)?.text =
-                "Cập nhật: ${DualTimeWeatherWidget.getLastSyncText(this)} ($statusSuffix) • Tự động mỗi 15 phút"
+            val lastSync = DualTimeWeatherWidget.getLastSyncText(this)
+            findViewById<TextView>(R.id.tv_sync_status)?.text = "Cập nhật: $lastSync ($statusSuffix) • Tự động mỗi 15 phút"
         } catch (_: Exception) {
         }
     }
